@@ -1,0 +1,42 @@
+DOUBLE CONTECT — COMPLETE GITHUB PAGES PACKAGE
+
+FILES
+- index.html: Double Contect app
+- manifest.webmanifest: installable web-app details
+- sw.js: basic app-shell caching
+- icons/icon.svg: app icon
+
+PUBLISH WITH GITHUB PAGES
+1. Sign in to GitHub.
+2. Create a new public repository named: double-contect
+3. On the repository page, choose Add file > Upload files.
+4. Extract this ZIP on your computer.
+5. Upload the CONTENTS of the extracted folder (index.html, manifest.webmanifest,
+   sw.js, README.txt, and the icons folder). Do not upload only the ZIP.
+6. Commit the upload to the main branch.
+7. Open repository Settings > Pages.
+8. Under Build and deployment, choose Deploy from a branch.
+9. Select branch main and folder /(root), then Save.
+10. Wait for GitHub Pages to publish. The website URL will be shown in Settings > Pages.
+
+ANDROID
+1. Open the published HTTPS website in Chrome on Android.
+2. Open Chrome's menu and choose Install app or Add to Home screen, if offered.
+
+IMPORTANT LIMITATIONS
+- This package is a Progressive Web App starter, not an APK or AAB.
+- Browser installation requires HTTPS; GitHub Pages provides HTTPS.
+- Basic service-worker caching does not make Firebase chat work fully offline.
+- This package does not yet provide true background push notifications. That needs
+  Firebase Cloud Messaging and additional setup.
+- A Google Play release needs an Android package (for example, a Trusted Web Activity
+  or native wrapper), testing, privacy policy, data safety details, support contact,
+  and account deletion flow where applicable.
+- Do not upload passwords, private keys, or Firebase service-account credentials.
+- Keep Firebase security rules enabled and restrict access appropriately.
+
+TROUBLESHOOTING
+- If GitHub asks for a commit message, use: Upload Double Contect app.
+- If Pages does not show a URL immediately, wait a few minutes and refresh Settings > Pages.
+- If the app shows a blank page, open the published URL and check the browser console;
+  verify that all files and the icons folder were uploaded at the repository root.
