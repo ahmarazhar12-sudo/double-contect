@@ -18,7 +18,7 @@ main{flex:1;overflow:auto}.section-title{padding:12px 20px 8px;font-weight:700;f
 .chatrow{display:flex;align-items:center;gap:13px;padding:13px 20px;border-bottom:1px solid var(--line);cursor:pointer}.chatrow:hover{background:#fafbff}.chatrow .avatar{width:51px;height:51px;flex:none;margin:0;background:#e9edfa;color:#475b91}.chatmeta{flex:1;min-width:0}.chatname{font-weight:700;margin-bottom:5px}.preview{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.time{font-size:11px;color:var(--muted);align-self:flex-start}.badge{background:var(--green);color:white;border-radius:12px;padding:2px 7px;font-size:11px;margin-top:6px;display:inline-block}.presence{font-size:11px;color:var(--muted);margin:2px 0 3px}.presence.online{color:var(--green);font-weight:650}.typing-indicator{font-size:11px;color:var(--accent);min-height:14px;margin-top:2px}
 nav{display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#ffffffed;position:sticky;bottom:0}nav button{border:0;background:none;color:#999;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;padding:4px 13px}nav button b{font-size:21px;font-weight:500}nav button.active{color:var(--accent)}
 .screen{display:none}.screen.active{display:block}.empty{padding:55px 25px;text-align:center;color:var(--muted)}.primary{border:0;background:var(--accent);color:#fff;padding:12px 18px;border-radius:13px;font-weight:650}
-.chatview{display:none;position:absolute;inset:0;background:var(--panel);z-index:5;max-width:480px;margin:auto;flex-direction:column}.chatview.open{display:flex}.chathead{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line)}.chathead .avatar{margin:0;width:40px;height:40px}.chathead .who{flex:1;font-weight:700}.chathead small{display:block;color:var(--green);font-weight:400;margin-top:3px}.messages{flex:1;padding:18px;overflow:auto;background:#f8f9fd;display:flex;flex-direction:column;gap:10px}.bubble{max-width:78%;padding:11px 14px;border-radius:17px;background:#fff;align-self:flex-start;box-shadow:0 1px 3px #1018280c}.bubble.mine{background:#dfeaff;align-self:flex-end}.receipt{display:block;text-align:right;font-size:11px;color:#6b83b5;margin-top:5px}.receipt.read{color:#2478e8;font-weight:700}.delete-message,.edit-message{display:inline-block;margin:6px 0 0 6px;padding:3px 8px;border:0;border-radius:8px;font-size:11px;cursor:pointer}.delete-message{background:#fff0f0;color:#c0392b}.edit-message{background:#eef4ff;color:#245fca}.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.composer input{flex:1;min-width:0;border:0;background:#f1f2f7;border-radius:22px;padding:12px 15px;outline:0}.composer button{border:0;background:var(--accent);color:#fff;border-radius:50%;width:43px;height:43px;font-size:18px}
+.chatview{display:none;position:absolute;inset:0;background:var(--panel);z-index:5;max-width:480px;margin:auto;flex-direction:column}.chatview.open{display:flex}.chathead{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line)}.chathead .avatar{margin:0;width:40px;height:40px}.chathead .who{flex:1;font-weight:700}.chathead small{display:block;color:var(--green);font-weight:400;margin-top:3px}.messages{flex:1;padding:18px;overflow:auto;background:#f8f9fd;display:flex;flex-direction:column;gap:10px}.bubble{max-width:78%;padding:11px 14px;border-radius:17px;background:#fff;align-self:flex-start;box-shadow:0 1px 3px #1018280c}.bubble.mine{background:#dfeaff;align-self:flex-end}.receipt{display:block;text-align:right;font-size:11px;color:#6b83b5;margin-top:5px}.receipt.read{color:#2478e8;font-weight:700}.delete-message,.edit-message{display:inline-block;margin:6px 0 0 6px;padding:3px 8px;border:0;border-radius:8px;font-size:11px;cursor:pointer}.delete-message{background:#fff0f0;color:#c0392b}.edit-message{background:#eef4ff;color:#245fca}.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:center}.media-action{border:0;background:#edf3ff;color:#3978f6;border-radius:50%;width:40px;height:40px;font-size:18px;flex:none}.media-preview{display:block;max-width:100%;max-height:260px;border-radius:12px;margin-top:7px}.media-caption{font-size:12px;color:var(--muted);margin-top:5px}.composer input{flex:1;min-width:0;border:0;background:#f1f2f7;border-radius:22px;padding:12px 15px;outline:0}.composer button{border:0;background:var(--accent);color:#fff;border-radius:50%;width:43px;height:43px;font-size:18px}
 .callgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:15px}.callcard{padding:17px 10px;border:1px solid var(--line);border-radius:18px;text-align:center}.callcard .avatar{width:58px;height:58px}.callcard strong{display:block;margin:8px 0 4px}.callcard small{color:var(--muted)}
 @media(min-width:600px){body{padding:20px 0}.app{border-radius:26px;min-height:calc(100dvh - 40px);overflow:hidden}}
 </style>
@@ -96,12 +96,27 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     <input id="peopleSearchInput" placeholder="Search by username" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px">
     <button class="primary" onclick="searchPeople()" style="margin-top:10px">Search</button>
     <div id="peopleResults" style="margin-top:12px;color:var(--muted);font-size:14px">Search for a username to start a chat.</div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <strong>Create a group (up to 4 people)</strong>
+    <input id="groupNameInput" placeholder="Group name" maxlength="40" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:10px">
+    <input id="groupMembersInput" placeholder="Other usernames, separated by commas" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:8px">
+    <button class="primary" onclick="createGroupChat()" style="margin-top:10px;width:100%">Create group</button>
+    <p style="font-size:12px;color:var(--muted)">Enter 2 or 3 existing usernames (without @). You will be added automatically.</p>
+
   </div>
 </div>
 <div class="chatview" id="chatview">
 <div class="chathead"><button class="iconbtn" onclick="closeChat()">‹</button><div class="avatar" id="chatavatar">AM</div><div class="who"><span id="chatperson">Amina</span><small id="chatPresence">Double contect</small><div id="typingIndicator" class="typing-indicator"></div></div><button class="iconbtn" id="voiceCallBtn" aria-label="Start voice call" title="Voice call">☎</button><button class="iconbtn" id="videoCallBtn" aria-label="Start video call" title="Video call">▣</button></div>
 <div class="messages" id="messages"><div class="bubble">Hi! Welcome to Double contect 👋</div><div class="bubble mine">This is my new messaging app!</div></div>
-<form class="composer" onsubmit="sendMessage(event)"><input id="messageInput" placeholder="Message..." autocomplete="off"><button type="submit">➤</button></form>
+<div id="mediaStatus" style="display:none;padding:6px 14px;font-size:12px;color:var(--muted)"></div>
+<div class="composer">
+  <button class="media-action" type="button" id="pickMediaBtn" title="Choose photo or video">＋</button>
+  <button class="media-action" type="button" id="takePhotoBtn" title="Take a photo">📷</button>
+  <input id="galleryMediaInput" type="file" accept="image/*,video/*" multiple hidden>
+  <input id="cameraCaptureInput" type="file" accept="image/*" capture="environment" hidden>
+  <input id="messageInput" placeholder="Message..." autocomplete="off">
+  <button type="button" id="sendMessageBtn" aria-label="Send message">➤</button>
+</div>
 </div>
 <script>
 function showScreen(id,btn){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active')}
@@ -130,6 +145,7 @@ function filterChats(){const q=document.getElementById('search').value.toLowerCa
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
       <button id="dc-mute-btn" class="primary" type="button">Mute mic</button>
       <button id="dc-camera-btn" class="primary" type="button" style="display:none;background:#596579">Turn camera off</button>
+      <button id="dc-switch-camera-btn" class="primary" type="button" style="display:none;background:#596579">Switch camera</button>
       <button id="dc-end-btn" class="primary" type="button" style="background:#dc3545">End call</button>
       <button id="dc-decline-btn" class="primary" type="button" style="display:none;background:#dc3545">Decline</button>
     </div>
@@ -142,6 +158,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebas
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, limit, updateDoc, arrayUnion, deleteDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { getDatabase, ref, onValue, onDisconnect, set, update, get, push, remove, onChildAdded, serverTimestamp as rtdbServerTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBxywp8lH_I8EICWKCpeklg8emLTL8vYJA",
@@ -157,6 +174,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const rtdb = getDatabase(app, "https://double-contect-a384f-default-rtdb.firebaseio.com/");
+const storage = getStorage(app);
 
 const $ = id => document.getElementById(id);
 
@@ -408,6 +426,48 @@ async function startChat(person) {
   } catch(error) { explainError(error); }
 }
 
+
+window.createGroupChat = async () => {
+  if (!currentUser) { showMessage("Sign in first.", true); return; }
+  const groupName = $("groupNameInput").value.trim();
+  const handles = $("groupMembersInput").value.split(",").map(x => cleanUsername(x)).filter(Boolean);
+  const uniqueHandles = [...new Set(handles.map(x => x.toLowerCase()))];
+  if (!groupName) { alert("Enter a group name."); return; }
+  if (uniqueHandles.length < 2 || uniqueHandles.length > 3) {
+    alert("Enter 2 or 3 other usernames. You will be the 3rd or 4th member.");
+    return;
+  }
+  try {
+    const members = [];
+    for (const handle of uniqueHandles) {
+      const q = query(collection(db, "publicProfiles"), where("usernameLower", "==", handle), limit(1));
+      const snap = await getDocs(q);
+      if (snap.empty) throw new Error("Could not find username: " + handle);
+      const person = snap.docs[0].data();
+      if (person.uid === currentUser.uid) throw new Error("Do not enter your own username.");
+      members.push(person);
+    }
+    const uids = [currentUser.uid, ...members.map(p => p.uid)];
+    if (new Set(uids).size !== uids.length) throw new Error("Please enter different usernames.");
+    const names = [currentUsername || "You", ...members.map(p => p.username || "User")];
+    const created = await addDoc(collection(db, "chats"), {
+      participantUids: uids,
+      participantUsernames: names,
+      isGroup: true,
+      groupName,
+      lastMessage: "Group created",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    $("groupNameInput").value = "";
+    $("groupMembersInput").value = "";
+    closePeopleSearch();
+    openFirebaseChat(created.id, groupName, "", null);
+  } catch (error) {
+    alert(error.message || "Could not create the group. Check Firestore rules.");
+  }
+};
+
 function setMyTyping(isTyping) {
   if (!activeTypingRef || !currentUser) return Promise.resolve();
   return set(activeTypingRef, {
@@ -432,7 +492,9 @@ function handleMessageTyping() {
 function openFirebaseChat(chatId,name,photoURL="",otherUid="") {
   activeChatId=chatId;
   activeChatOtherUid=otherUid || null;
-  $("chatperson").textContent="@"+name;
+  $("chatperson").textContent=otherUid ? "@"+name : name;
+  $("voiceCallBtn").style.display = otherUid ? "inline-block" : "none";
+  $("videoCallBtn").style.display = otherUid ? "inline-block" : "none";
   setAvatar($("chatavatar"),name,photoURL);
   if (stopHeaderStatus) stopHeaderStatus();
   $("chatPresence").textContent = "Checking status…";
@@ -485,7 +547,17 @@ function openFirebaseChat(chatId,name,photoURL="",otherUid="") {
 
       const messageText=document.createElement("div");
       messageText.textContent=data.text||"";
-      bubble.appendChild(messageText);
+      if (data.text) bubble.appendChild(messageText);
+      if (data.mediaUrl) {
+        if ((data.mediaType||"").startsWith("image/")) {
+          const media=document.createElement("img"); media.src=data.mediaUrl; media.alt="Shared photo"; media.className="media-preview"; media.loading="lazy"; bubble.appendChild(media);
+        } else if ((data.mediaType||"").startsWith("video/")) {
+          const media=document.createElement("video"); media.src=data.mediaUrl; media.controls=true; media.playsInline=true; media.className="media-preview"; bubble.appendChild(media);
+        } else {
+          const link=document.createElement("a"); link.href=data.mediaUrl; link.target="_blank"; link.rel="noopener"; link.textContent="Open shared file"; bubble.appendChild(link);
+        }
+        if (data.fileName) { const caption=document.createElement("div"); caption.className="media-caption"; caption.textContent=data.fileName; bubble.appendChild(caption); }
+      }
 
       if (isMine) {
         const receipt=document.createElement("small");
@@ -553,8 +625,7 @@ function openFirebaseChat(chatId,name,photoURL="",otherUid="") {
 
 $("messageInput").addEventListener("input", handleMessageTyping);
 
-document.querySelector(".composer").addEventListener("submit",async event=>{
-  event.preventDefault();
+async function sendChatText() {
   const input=$("messageInput"), textValue=input.value.trim();
   if(!textValue||!activeChatId||!currentUser) return;
   if(textValue.length>2000) { showMessage("Messages must be 2,000 characters or fewer.",true); return; }
@@ -565,7 +636,51 @@ document.querySelector(".composer").addEventListener("submit",async event=>{
     await addDoc(collection(db,"chats",activeChatId,"messages"),{text:textValue,senderUid:currentUser.uid,createdAt:serverTimestamp(),readBy:[]});
     await updateDoc(doc(db,"chats",activeChatId),{lastMessage:textValue.slice(0,120),updatedAt:serverTimestamp()});
   } catch(error) { input.value=textValue; explainError(error); }
+}
+$("sendMessageBtn").addEventListener("click",sendChatText);
+$("messageInput").addEventListener("keydown",event=>{ if(event.key==="Enter") { event.preventDefault(); sendChatText(); } });
+
+function setMediaStatus(message, isError=false) {
+  const el=$("mediaStatus"); el.style.display=message?"block":"none"; el.textContent=message||""; el.style.color=isError?"#c0392b":"var(--muted)";
+}
+async function uploadChatMedia(file) {
+  if (!currentUser || !activeChatId) { alert("Open a chat and sign in before sharing media."); return; }
+  const allowed = file.type.startsWith("image/") || file.type.startsWith("video/");
+  if (!allowed) { alert("Please choose an image or video file."); return; }
+  const maxBytes = file.type.startsWith("video/") ? 25*1024*1024 : 10*1024*1024;
+  if (file.size > maxBytes) { alert(file.type.startsWith("video/") ? "Videos must be 25 MB or smaller." : "Photos must be 10 MB or smaller."); return; }
+  setMediaStatus("Uploading " + file.name + "…");
+  $("pickMediaBtn").disabled=true; $("takePhotoBtn").disabled=true;
+  try {
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-90) || "media";
+    const path="chatMedia/"+activeChatId+"/"+currentUser.uid+"/"+Date.now()+"_"+safeName;
+    const target=storageRef(storage,path);
+    await uploadBytes(target,file,{contentType:file.type});
+    const url=await getDownloadURL(target);
+    const mediaLabel=file.type.startsWith("image/")?"Photo":"Video";
+    await addDoc(collection(db,"chats",activeChatId,"messages"),{
+      text:"", senderUid:currentUser.uid, createdAt:serverTimestamp(), readBy:[],
+      mediaUrl:url, mediaType:file.type, fileName:file.name.slice(0,120), storagePath:path
+    });
+    await updateDoc(doc(db,"chats",activeChatId),{lastMessage:mediaLabel+": "+file.name.slice(0,80),updatedAt:serverTimestamp()});
+    setMediaStatus("Media sent.");
+    setTimeout(()=>setMediaStatus(""),2200);
+  } catch(error) {
+    console.error("Media upload failed:",error);
+    setMediaStatus("Upload failed: "+(error.message||"Check Firebase Storage setup and rules."),true);
+  } finally { $("pickMediaBtn").disabled=false; $("takePhotoBtn").disabled=false; }
+}
+$("pickMediaBtn").addEventListener("click",()=>$("galleryMediaInput").click());
+$("takePhotoBtn").addEventListener("click",()=>$("cameraCaptureInput").click());
+$("galleryMediaInput").addEventListener("change",async event=>{
+  const files=Array.from(event.target.files||[]); event.target.value="";
+  for (const file of files) await uploadChatMedia(file);
 });
+$("cameraCaptureInput").addEventListener("change",async event=>{
+  const file=event.target.files && event.target.files[0]; event.target.value="";
+  if(file) await uploadChatMedia(file);
+});
+
 
 function listenForChats(user) {
   if(stopChatList) stopChatList();
@@ -574,27 +689,26 @@ function listenForChats(user) {
   const q=query(collection(db,"chats"),where("participantUids","array-contains",user.uid),limit(50));
   stopChatList=onSnapshot(q,snap=>{
     const list=$("chatlist"); list.innerHTML="";
-    if(snap.empty) { list.innerHTML='<div class="empty">No conversations yet. Press ＋ to find someone by username.</div>'; return; }
+    if(snap.empty) { list.innerHTML='<div class="empty">No conversations yet. Press ＋ to find someone or create a group.</div>'; return; }
     const docs=snap.docs.slice().sort((a,b)=>(b.data().updatedAt?.toMillis?.()||0)-(a.data().updatedAt?.toMillis?.()||0));
     for(const item of docs) {
       const data=item.data(), ids=data.participantUids||[], names=data.participantUsernames||[];
-      const other=ids.findIndex(id=>id!==user.uid), name=names[other]||"Double Contect user";
-      const otherUid=ids[other];
+      const isGroup = data.isGroup === true || ids.length > 2;
+      const other=ids.findIndex(id=>id!==user.uid), name=isGroup ? (data.groupName || "Group chat") : (names[other]||"Double Contect user");
+      const otherUid=isGroup ? null : ids[other];
       const row=document.createElement("div"); row.className="chatrow";
-      const avatar=document.createElement("div"); avatar.className="avatar"; avatar.textContent=initials(name);
+      const avatar=document.createElement("div"); avatar.className="avatar"; avatar.textContent=isGroup ? "👥" : initials(name);
       const meta=document.createElement("div"); meta.className="chatmeta";
-      const title=document.createElement("div"); title.className="chatname"; title.textContent="@"+name;
-      const presence=document.createElement("div"); presence.className="presence"; presence.textContent="Checking status…";
-      const preview=document.createElement("div"); preview.className="preview"; preview.textContent=data.lastMessage||"Start a conversation";
-      meta.append(title,presence,preview); row.append(avatar,meta);
+      const title=document.createElement("div"); title.className="chatname"; title.textContent=(isGroup ? "" : "@")+name;
+      const preview=document.createElement("div"); preview.className="preview"; preview.textContent=(isGroup ? "Group · " : "")+(data.lastMessage||"Start a conversation");
+      meta.append(title,preview); row.append(avatar,meta);
       if (otherUid) {
+        const presence=document.createElement("div"); presence.className="presence"; presence.textContent="Checking status…"; meta.insertBefore(presence,preview);
         const stop = watchUserStatus(otherUid, (label, online) => {
           presence.textContent = label;
           presence.className = online ? "presence online" : "presence";
         });
         stopChatStatusListeners.push(stop);
-      } else {
-        presence.textContent = "Status unavailable";
       }
       row.addEventListener("click",()=>openFirebaseChat(item.id,name,"",otherUid));
       list.appendChild(row);
@@ -655,7 +769,7 @@ const dcRemoteVideo = $("dc-remote-video");
 const dcRemoteAudio = $("dc-remote-audio");
 const dcVideoWrap = $("dc-video-wrap");
 let dcCallId = null, dcCallRef = null, dcPc = null, dcLocalStream = null;
-let dcCallKind = "audio", dcCallRole = "", dcMuted = false, dcCameraOff = false;
+let dcCallKind = "audio", dcCallRole = "", dcMuted = false, dcCameraOff = false, dcFacingMode = "user";
 let dcCallUnsubs = [], dcIncomingUnsub = null, dcCurrentRemoteUid = null;
 
 const dcRtcConfig = {
@@ -667,6 +781,7 @@ function dcShowCall(state, title, kind) {
   dcCallTitle.textContent = title;
   dcVideoWrap.style.display = kind === "video" ? "grid" : "none";
   $("dc-camera-btn").style.display = kind === "video" ? "inline-block" : "none";
+  $("dc-switch-camera-btn").style.display = kind === "video" ? "inline-block" : "none";
   $("dc-decline-btn").style.display = "none";
   dcCallPanel.style.display = "flex";
 }
@@ -687,7 +802,7 @@ async function dcCleanupCall(removeCall = false) {
     } catch(e) { console.warn("Call cleanup:", e); }
   }
   dcCallId = null; dcCallRef = null; dcCurrentRemoteUid = null;
-  dcMuted = false; dcCameraOff = false;
+  dcMuted = false; dcCameraOff = false; dcFacingMode = "user";
   $("dc-mute-btn").textContent = "Mute mic";
   $("dc-camera-btn").textContent = "Turn camera off";
   dcCallPanel.style.display = "none";
@@ -725,7 +840,7 @@ async function dcSetupPeer(callId, remoteUid) {
   };
   dcLocalStream = await navigator.mediaDevices.getUserMedia({
     audio: true,
-    video: dcCallKind === "video" ? { facingMode: "user" } : false
+    video: dcCallKind === "video" ? { facingMode: dcFacingMode } : false
   });
   dcLocalStream.getTracks().forEach(track => dcPc.addTrack(track, dcLocalStream));
   if (dcCallKind === "video") dcLocalVideo.srcObject = dcLocalStream;
@@ -843,6 +958,30 @@ $("dc-camera-btn").addEventListener("click", () => {
   dcCameraOff = !dcCameraOff;
   dcLocalStream.getVideoTracks().forEach(track => track.enabled = !dcCameraOff);
   $("dc-camera-btn").textContent = dcCameraOff ? "Turn camera on" : "Turn camera off";
+});
+
+$("dc-switch-camera-btn").addEventListener("click", async () => {
+  if (!dcPc || !dcLocalStream || dcCallKind !== "video") return;
+  const oldTrack = dcLocalStream.getVideoTracks()[0];
+  try {
+    const nextFacing = dcFacingMode === "user" ? "environment" : "user";
+    const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: nextFacing } }, audio: false });
+    const nextTrack = nextStream.getVideoTracks()[0];
+    const sender = dcPc.getSenders().find(item => item.track && item.track.kind === "video");
+    if (!sender) throw new Error("Video track is not available.");
+    await sender.replaceTrack(nextTrack);
+    if (oldTrack) {
+      dcLocalStream.removeTrack(oldTrack);
+      oldTrack.stop();
+    }
+    dcLocalStream.addTrack(nextTrack);
+    nextTrack.enabled = !dcCameraOff;
+    dcFacingMode = nextFacing;
+    dcLocalVideo.srcObject = dcLocalStream;
+  } catch (error) {
+    console.error("Camera switch failed:", error);
+    alert("Could not switch camera. Your device may have only one camera, or the camera is busy.");
+  }
 });
 
 </script>
