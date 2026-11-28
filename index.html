@@ -158,7 +158,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebas
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, limit, updateDoc, arrayUnion, deleteDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { getDatabase, ref, onValue, onDisconnect, set, update, get, push, remove, onChildAdded, serverTimestamp as rtdbServerTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBxywp8lH_I8EICWKCpeklg8emLTL8vYJA",
@@ -174,7 +173,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const rtdb = getDatabase(app, "https://double-contect-a384f-default-rtdb.firebaseio.com/");
-const storage = getStorage(app);
 
 const $ = id => document.getElementById(id);
 
@@ -645,30 +643,53 @@ function setMediaStatus(message, isError=false) {
 }
 async function uploadChatMedia(file) {
   if (!currentUser || !activeChatId) { alert("Open a chat and sign in before sharing media."); return; }
-  const allowed = file.type.startsWith("image/") || file.type.startsWith("video/");
-  if (!allowed) { alert("Please choose an image or video file."); return; }
-  const maxBytes = file.type.startsWith("video/") ? 25*1024*1024 : 10*1024*1024;
-  if (file.size > maxBytes) { alert(file.type.startsWith("video/") ? "Videos must be 25 MB or smaller." : "Photos must be 10 MB or smaller."); return; }
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "video/mp4"];
+  if (!allowedTypes.includes(file.type)) {
+    setMediaStatus("Please choose a JPG, PNG, WEBP photo or MP4 video.", true);
+    return;
+  }
+  const maxBytes = file.type.startsWith("video/") ? 25 * 1024 * 1024 : 10 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    setMediaStatus(file.type.startsWith("video/") ? "Video must be 25 MB or smaller." : "Photo must be 10 MB or smaller.", true);
+    return;
+  }
   setMediaStatus("Uploading " + file.name + "…");
   $("pickMediaBtn").disabled=true; $("takePhotoBtn").disabled=true;
   try {
-    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-90) || "media";
-    const path="chatMedia/"+activeChatId+"/"+currentUser.uid+"/"+Date.now()+"_"+safeName;
-    const target=storageRef(storage,path);
-    await uploadBytes(target,file,{contentType:file.type});
-    const url=await getDownloadURL(target);
-    const mediaLabel=file.type.startsWith("image/")?"Photo":"Video";
-    await addDoc(collection(db,"chats",activeChatId,"messages"),{
-      text:"", senderUid:currentUser.uid, createdAt:serverTimestamp(), readBy:[],
-      mediaUrl:url, mediaType:file.type, fileName:file.name.slice(0,120), storagePath:path
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", "double_contect_media");
+    const resourceType = file.type.startsWith("video/") ? "video" : "image";
+    const endpoint = "https://api.cloudinary.com/v1_1/ev1jy47o/" + resourceType + "/upload";
+    const response = await fetch(endpoint, { method: "POST", body: formData });
+    const result = await response.json();
+    if (!response.ok || !result.secure_url) {
+      throw new Error(result.error?.message || "Cloudinary upload failed.");
+    }
+    const mediaLabel = resourceType === "image" ? "Photo" : "Video";
+    await addDoc(collection(db,"chats",activeChatId,"messages"), {
+      text: "",
+      senderUid: currentUser.uid,
+      createdAt: serverTimestamp(),
+      readBy: [],
+      mediaUrl: result.secure_url,
+      mediaType: file.type,
+      fileName: file.name.slice(0,120),
+      cloudinaryPublicId: result.public_id || ""
     });
-    await updateDoc(doc(db,"chats",activeChatId),{lastMessage:mediaLabel+": "+file.name.slice(0,80),updatedAt:serverTimestamp()});
+    await updateDoc(doc(db,"chats",activeChatId), {
+      lastMessage: mediaLabel + ": " + file.name.slice(0,80),
+      updatedAt: serverTimestamp()
+    });
     setMediaStatus("Media sent.");
     setTimeout(()=>setMediaStatus(""),2200);
   } catch(error) {
     console.error("Media upload failed:",error);
-    setMediaStatus("Upload failed: "+(error.message||"Check Firebase Storage setup and rules."),true);
-  } finally { $("pickMediaBtn").disabled=false; $("takePhotoBtn").disabled=false; }
+    setMediaStatus("Upload failed: " + (error.message || "Check Cloudinary preset settings."),true);
+  } finally {
+    $("pickMediaBtn").disabled=false;
+    $("takePhotoBtn").disabled=false;
+  }
 }
 $("pickMediaBtn").addEventListener("click",()=>$("galleryMediaInput").click());
 $("takePhotoBtn").addEventListener("click",()=>$("cameraCaptureInput").click());
