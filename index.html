@@ -34,6 +34,19 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   });
 }
 </script>
+
+<style>
+#dc-install-banner{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99999;display:none;background:#fff;color:#182033;border:1px solid #dce4f3;border-radius:18px;padding:14px;box-shadow:0 8px 32px rgba(15,35,75,.24);font-family:Arial,sans-serif}
+#dc-install-banner .dc-install-row{display:flex;align-items:center;gap:11px}
+#dc-install-banner .dc-install-icon{width:44px;height:44px;border-radius:12px;background:#3978f6;display:grid;place-items:center;color:white;font-size:25px;flex:none}
+#dc-install-banner .dc-install-copy{flex:1;min-width:0}
+#dc-install-banner .dc-install-title{font-size:15px;font-weight:700;margin-bottom:3px}
+#dc-install-banner .dc-install-sub{font-size:12px;color:#65718a;line-height:1.35}
+#dc-install-banner .dc-install-action{border:0;border-radius:10px;background:#3978f6;color:white;font-size:14px;font-weight:700;padding:10px 15px;margin-top:12px;width:100%;cursor:pointer}
+#dc-install-banner .dc-install-later{display:block;border:0;background:transparent;color:#65718a;font-size:12px;padding:9px;margin:2px auto 0;cursor:pointer}
+#dc-install-banner .dc-install-close{border:0;background:transparent;color:#74809a;font-size:20px;padding:2px 5px;cursor:pointer;align-self:flex-start}
+</style>
+
 </head>
 <body>
 <div class="app">
@@ -610,6 +623,90 @@ onAuthStateChanged(auth,async user=>{
     activeChatOtherUid=null;
   }
 });
+</script>
+
+
+<div id="dc-install-banner" role="dialog" aria-label="Install Double Contect">
+  <div class="dc-install-row">
+    <div class="dc-install-icon" aria-hidden="true">●</div>
+    <div class="dc-install-copy">
+      <div class="dc-install-title">Install Double Contect</div>
+      <div class="dc-install-sub" id="dc-install-help">Install our app for quick access!</div>
+    </div>
+    <button class="dc-install-close" id="dc-install-close" aria-label="Close">×</button>
+  </div>
+  <button class="dc-install-action" id="dc-install-action">Install App</button>
+  <button class="dc-install-later" id="dc-install-later">Maybe later</button>
+</div>
+<script>
+(() => {
+  const banner = document.getElementById("dc-install-banner");
+  const action = document.getElementById("dc-install-action");
+  const help = document.getElementById("dc-install-help");
+  const close = document.getElementById("dc-install-close");
+  const later = document.getElementById("dc-install-later");
+  if (!banner || !action) return;
+
+  let installPromptEvent = null;
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+                       window.navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isDismissed = sessionStorage.getItem("dcInstallDismissed") === "yes";
+
+  if (isStandalone || isDismissed) return;
+
+  function showBanner(message, buttonText) {
+    if (help) help.textContent = message;
+    action.textContent = buttonText;
+    banner.style.display = "block";
+  }
+  function hideBanner() {
+    banner.style.display = "none";
+    sessionStorage.setItem("dcInstallDismissed", "yes");
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPromptEvent = event;
+    showBanner("Install our app for quick access!", "Install App");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    banner.style.display = "none";
+    installPromptEvent = null;
+  });
+
+  // iPhone/iPad browsers do not expose the same install prompt.
+  // Show clear Add to Home Screen instructions instead.
+  if (isIOS) {
+    showBanner("Tap Share, then choose Add to Home Screen.", "How to install");
+  } else {
+    // Show a helpful banner only after the page has had time to load.
+    // The button will give instructions if the browser does not offer a native prompt.
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        if (!installPromptEvent && !isStandalone && banner.style.display !== "block") {
+          showBanner("Use your browser menu and choose Install app or Add to Home screen.", "Install help");
+        }
+      }, 1800);
+    });
+  }
+
+  action.addEventListener("click", async () => {
+    if (installPromptEvent) {
+      installPromptEvent.prompt();
+      try { await installPromptEvent.userChoice; } catch (e) {}
+      installPromptEvent = null;
+      banner.style.display = "none";
+    } else if (isIOS) {
+      alert("To install Double Contect on iPhone: tap the Share button in Safari, then tap 'Add to Home Screen'.");
+    } else {
+      alert("Open your browser menu (⋮) and choose 'Install app' or 'Add to Home screen'. If you don't see it, this browser may not currently support installation.");
+    }
+  });
+  close.addEventListener("click", hideBanner);
+  later.addEventListener("click", hideBanner);
+})();
 </script>
 
 </body>
