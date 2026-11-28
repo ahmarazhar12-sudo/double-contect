@@ -99,7 +99,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   </div>
 </div>
 <div class="chatview" id="chatview">
-<div class="chathead"><button class="iconbtn" onclick="closeChat()">‹</button><div class="avatar" id="chatavatar">AM</div><div class="who"><span id="chatperson">Amina</span><small id="chatPresence">Double contect</small><div id="typingIndicator" class="typing-indicator"></div></div><button class="iconbtn" onclick="alert('Voice calling will be connected in a later development stage.')">☎</button><button class="iconbtn" onclick="alert('Video calling will be connected in a later development stage.')">▣</button></div>
+<div class="chathead"><button class="iconbtn" onclick="closeChat()">‹</button><div class="avatar" id="chatavatar">AM</div><div class="who"><span id="chatperson">Amina</span><small id="chatPresence">Double contect</small><div id="typingIndicator" class="typing-indicator"></div></div><button class="iconbtn" id="voiceCallBtn" aria-label="Start voice call" title="Voice call">☎</button><button class="iconbtn" id="videoCallBtn" aria-label="Start video call" title="Video call">▣</button></div>
 <div class="messages" id="messages"><div class="bubble">Hi! Welcome to Double contect 👋</div><div class="bubble mine">This is my new messaging app!</div></div>
 <form class="composer" onsubmit="sendMessage(event)"><input id="messageInput" placeholder="Message..." autocomplete="off"><button type="submit">➤</button></form>
 </div>
@@ -117,11 +117,31 @@ function setFilter(kind,btn){document.querySelectorAll('.tab').forEach(x=>x.clas
 function filterChats(){const q=document.getElementById('search').value.toLowerCase();document.querySelectorAll('#chatlist .chatrow').forEach(row=>row.style.display=row.textContent.toLowerCase().includes(q)?'flex':'none')}
 </script>
 
+
+<div id="dc-call-panel" style="display:none;position:fixed;inset:0;z-index:100000;background:#111827ee;color:white;align-items:center;justify-content:center;padding:18px">
+  <div style="width:min(520px,100%);background:#1f2937;border-radius:22px;padding:20px;text-align:center">
+    <div style="font-size:13px;color:#cbd5e1;margin-bottom:8px" id="dc-call-state">Calling…</div>
+    <h2 id="dc-call-title" style="margin:4px 0 16px">Double Contect call</h2>
+    <div id="dc-video-wrap" style="display:none;gap:8px;grid-template-columns:1fr 1fr;margin-bottom:14px">
+      <video id="dc-local-video" autoplay muted playsinline style="width:100%;max-height:220px;background:#000;border-radius:14px"></video>
+      <video id="dc-remote-video" autoplay playsinline style="width:100%;max-height:220px;background:#000;border-radius:14px"></video>
+    </div>
+    <audio id="dc-remote-audio" autoplay></audio>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+      <button id="dc-mute-btn" class="primary" type="button">Mute mic</button>
+      <button id="dc-camera-btn" class="primary" type="button" style="display:none;background:#596579">Turn camera off</button>
+      <button id="dc-end-btn" class="primary" type="button" style="background:#dc3545">End call</button>
+      <button id="dc-decline-btn" class="primary" type="button" style="display:none;background:#dc3545">Decline</button>
+    </div>
+    <p style="font-size:12px;color:#cbd5e1;line-height:1.5;margin:14px 0 0">Calls require microphone/camera permission and an HTTPS connection. Only accept calls from people you know.</p>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, limit, updateDoc, arrayUnion, deleteDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-import { getDatabase, ref, onValue, onDisconnect, set, serverTimestamp as rtdbServerTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+import { getDatabase, ref, onValue, onDisconnect, set, update, get, push, remove, onChildAdded, serverTimestamp as rtdbServerTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBxywp8lH_I8EICWKCpeklg8emLTL8vYJA",
@@ -585,9 +605,11 @@ function listenForChats(user) {
 onAuthStateChanged(auth,async user=>{
   currentUser=user;
   if (user) {
+    dcWatchIncomingCalls(user);
     if (stopPresence) stopPresence();
     stopPresence = startPresence(user);
   } else {
+    if (dcIncomingUnsub) { dcIncomingUnsub(); dcIncomingUnsub = null; }
     if (stopPresence) stopPresence();
     stopPresence = null;
     activeStatusRef = null;
@@ -623,6 +645,206 @@ onAuthStateChanged(auth,async user=>{
     activeChatOtherUid=null;
   }
 });
+
+// ---------------- Double Contect WebRTC calling (1-to-1 starter) ----------------
+const dcCallPanel = $("dc-call-panel");
+const dcCallState = $("dc-call-state");
+const dcCallTitle = $("dc-call-title");
+const dcLocalVideo = $("dc-local-video");
+const dcRemoteVideo = $("dc-remote-video");
+const dcRemoteAudio = $("dc-remote-audio");
+const dcVideoWrap = $("dc-video-wrap");
+let dcCallId = null, dcCallRef = null, dcPc = null, dcLocalStream = null;
+let dcCallKind = "audio", dcCallRole = "", dcMuted = false, dcCameraOff = false;
+let dcCallUnsubs = [], dcIncomingUnsub = null, dcCurrentRemoteUid = null;
+
+const dcRtcConfig = {
+  iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+};
+
+function dcShowCall(state, title, kind) {
+  dcCallState.textContent = state;
+  dcCallTitle.textContent = title;
+  dcVideoWrap.style.display = kind === "video" ? "grid" : "none";
+  $("dc-camera-btn").style.display = kind === "video" ? "inline-block" : "none";
+  $("dc-decline-btn").style.display = "none";
+  dcCallPanel.style.display = "flex";
+}
+function dcStopCallListeners() {
+  dcCallUnsubs.forEach(fn => { try { fn(); } catch(e) {} });
+  dcCallUnsubs = [];
+}
+async function dcCleanupCall(removeCall = false) {
+  dcStopCallListeners();
+  if (dcIncomingUnsub) { dcIncomingUnsub(); dcIncomingUnsub = null; }
+  if (dcPc) { try { dcPc.close(); } catch(e) {} dcPc = null; }
+  if (dcLocalStream) { dcLocalStream.getTracks().forEach(t => t.stop()); dcLocalStream = null; }
+  dcLocalVideo.srcObject = null; dcRemoteVideo.srcObject = null; dcRemoteAudio.srcObject = null;
+  if (removeCall && dcCallId && currentUser) {
+    try {
+      await update(ref(rtdb, "calls/" + dcCallId), { state: "ended", endedAt: rtdbServerTimestamp() });
+      await remove(ref(rtdb, "incomingCalls/" + currentUser.uid + "/" + dcCallId));
+    } catch(e) { console.warn("Call cleanup:", e); }
+  }
+  dcCallId = null; dcCallRef = null; dcCurrentRemoteUid = null;
+  dcMuted = false; dcCameraOff = false;
+  $("dc-mute-btn").textContent = "Mute mic";
+  $("dc-camera-btn").textContent = "Turn camera off";
+  dcCallPanel.style.display = "none";
+}
+function dcAddRemoteCandidateListener(callId, remoteUid) {
+  const candidatesRef = ref(rtdb, "callCandidates/" + callId + "/" + remoteUid);
+  const stop = onChildAdded(candidatesRef, async snap => {
+    if (!dcPc || !snap.exists()) return;
+    try { await dcPc.addIceCandidate(new RTCIceCandidate(snap.val())); }
+    catch(err) { console.warn("ICE candidate:", err); }
+  });
+  dcCallUnsubs.push(stop);
+}
+async function dcSetupPeer(callId, remoteUid) {
+  dcPc = new RTCPeerConnection(dcRtcConfig);
+  dcPc.onicecandidate = async event => {
+    if (event.candidate && currentUser) {
+      try {
+        const candidateRef = push(ref(rtdb, "callCandidates/" + callId + "/" + currentUser.uid));
+        await set(candidateRef, event.candidate.toJSON());
+      } catch(err) { console.error("Could not send call candidate:", err); }
+    }
+  };
+  dcPc.ontrack = event => {
+    const stream = event.streams && event.streams[0];
+    if (!stream) return;
+    if (dcCallKind === "video") dcRemoteVideo.srcObject = stream;
+    else dcRemoteAudio.srcObject = stream;
+  };
+  dcPc.onconnectionstatechange = () => {
+    if (!dcPc) return;
+    if (dcPc.connectionState === "connected") dcCallState.textContent = "Connected";
+    if (["failed","disconnected"].includes(dcPc.connectionState)) dcCallState.textContent = "Connection interrupted";
+    if (dcPc.connectionState === "closed") dcCallState.textContent = "Call ended";
+  };
+  dcLocalStream = await navigator.mediaDevices.getUserMedia({
+    audio: true,
+    video: dcCallKind === "video" ? { facingMode: "user" } : false
+  });
+  dcLocalStream.getTracks().forEach(track => dcPc.addTrack(track, dcLocalStream));
+  if (dcCallKind === "video") dcLocalVideo.srcObject = dcLocalStream;
+  dcAddRemoteCandidateListener(callId, remoteUid);
+}
+async function dcStartCall(kind) {
+  if (!currentUser) { alert("Please sign in before calling."); return; }
+  if (!activeChatId || !activeChatOtherUid) { alert("Open a one-to-one chat before starting a call."); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+    alert("This browser does not support WebRTC calls. Open Double Contect over HTTPS in a recent browser."); return;
+  }
+  if (dcCallId) { alert("A call is already active."); return; }
+  dcCallKind = kind;
+  dcCallRole = "caller";
+  dcCurrentRemoteUid = activeChatOtherUid;
+  try {
+    dcShowCall("Starting " + kind + " call…", "Calling " + $("chatperson").textContent, kind);
+    const callRef = push(ref(rtdb, "calls"));
+    dcCallId = callRef.key;
+    dcCallRef = callRef;
+    await dcSetupPeer(dcCallId, activeChatOtherUid);
+    const offer = await dcPc.createOffer();
+    await dcPc.setLocalDescription(offer);
+    await set(callRef, {
+      caller: currentUser.uid, callee: activeChatOtherUid, kind,
+      offer: { type: offer.type, sdp: offer.sdp },
+      state: "ringing", createdAt: rtdbServerTimestamp()
+    });
+    await set(ref(rtdb, "incomingCalls/" + activeChatOtherUid + "/" + dcCallId), true);
+    const callStop = onValue(callRef, async snap => {
+      const data = snap.val();
+      if (!data) return;
+      if (data.answer && dcPc && !dcPc.currentRemoteDescription) {
+        try { await dcPc.setRemoteDescription(new RTCSessionDescription(data.answer)); }
+        catch(err) { console.error("Applying answer failed:", err); }
+        dcCallState.textContent = "Connecting…";
+      }
+      if (data.state === "declined" || data.state === "ended") {
+        dcCallState.textContent = data.state === "declined" ? "Call declined" : "Call ended";
+        setTimeout(() => dcCleanupCall(false), 700);
+      }
+    });
+    dcCallUnsubs.push(callStop);
+    dcCallState.textContent = "Ringing…";
+  } catch(err) {
+    console.error("Could not start call:", err);
+    alert("Could not start the call: " + (err.message || err) + ". Check microphone permission and Firebase Realtime Database rules.");
+    await dcCleanupCall(true);
+  }
+}
+async function dcAcceptIncoming(callId, callData) {
+  if (!currentUser || dcCallId) return;
+  dcCallId = callId; dcCallRef = ref(rtdb, "calls/" + callId);
+  dcCallKind = callData.kind === "video" ? "video" : "audio";
+  dcCallRole = "callee"; dcCurrentRemoteUid = callData.caller;
+  try {
+    dcShowCall("Joining call…", "Incoming " + dcCallKind + " call", dcCallKind);
+    await dcSetupPeer(callId, callData.caller);
+    await dcPc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+    const answer = await dcPc.createAnswer();
+    await dcPc.setLocalDescription(answer);
+    await update(dcCallRef, { answer: { type: answer.type, sdp: answer.sdp }, state: "accepted" });
+    dcCallState.textContent = "Connecting…";
+    const stop = onValue(dcCallRef, snap => {
+      const data = snap.val();
+      if (data && data.state === "ended") {
+        dcCallState.textContent = "Call ended";
+        setTimeout(() => dcCleanupCall(false), 700);
+      }
+    });
+    dcCallUnsubs.push(stop);
+  } catch(err) {
+    console.error("Could not accept call:", err);
+    alert("Could not join the call: " + (err.message || err));
+    await dcCleanupCall(true);
+  }
+}
+function dcWatchIncomingCalls(user) {
+  if (dcIncomingUnsub) dcIncomingUnsub();
+  const inboxRef = ref(rtdb, "incomingCalls/" + user.uid);
+  dcIncomingUnsub = onChildAdded(inboxRef, async snap => {
+    const callId = snap.key;
+    if (!callId || dcCallId) return;
+    try {
+      const callSnap = await get(ref(rtdb, "calls/" + callId));
+      const callData = callSnap.val();
+      if (!callData || callData.callee !== user.uid || callData.state !== "ringing") return;
+      const callerLabel = "A Double Contect contact";
+      const accept = confirm("Incoming " + (callData.kind || "voice") + " call from " + callerLabel + ". Accept?");
+      if (accept) await dcAcceptIncoming(callId, callData);
+      else {
+        await update(ref(rtdb, "calls/" + callId), { state: "declined" });
+        await remove(ref(rtdb, "incomingCalls/" + user.uid + "/" + callId));
+      }
+    } catch(err) {
+      console.error("Incoming call error:", err);
+    }
+  });
+}
+$("voiceCallBtn")?.addEventListener("click", () => dcStartCall("audio"));
+$("videoCallBtn")?.addEventListener("click", () => dcStartCall("video"));
+$("dc-end-btn").addEventListener("click", () => dcCleanupCall(true));
+$("dc-decline-btn").addEventListener("click", async () => {
+  if (dcCallRef) await update(dcCallRef, { state: "declined" });
+  await dcCleanupCall(true);
+});
+$("dc-mute-btn").addEventListener("click", () => {
+  if (!dcLocalStream) return;
+  dcMuted = !dcMuted;
+  dcLocalStream.getAudioTracks().forEach(track => track.enabled = !dcMuted);
+  $("dc-mute-btn").textContent = dcMuted ? "Unmute mic" : "Mute mic";
+});
+$("dc-camera-btn").addEventListener("click", () => {
+  if (!dcLocalStream) return;
+  dcCameraOff = !dcCameraOff;
+  dcLocalStream.getVideoTracks().forEach(track => track.enabled = !dcCameraOff);
+  $("dc-camera-btn").textContent = dcCameraOff ? "Turn camera on" : "Turn camera off";
+});
+
 </script>
 
 
